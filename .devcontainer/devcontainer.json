@@ -1,0 +1,11 @@
+{
+  "name": "Derivatives Pricing Engine",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {"version":"24"}
+  },
+  "postCreateCommand": "bash setup.sh",
+  "postAttachCommand": "bash serve.sh",
+  "forwardPorts": [8765],
+  "portsAttributes": {"8765": {"label":"Pricing dashboard","onAutoForward":"openPreview"}}
+}

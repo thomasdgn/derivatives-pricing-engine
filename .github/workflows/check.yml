@@ -1,0 +1,31 @@
+name: Check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python -m pip install -r backend/requirements.txt
+      - run: cmake -S . -B build -DWEB=ON -DCMAKE_BUILD_TYPE=Release -DPython_EXECUTABLE="$(which python)"
+      - run: cmake --build build -j 2
+      - run: ctest --test-dir build --output-on-failure
+      - run: build/dpe --demo
+      - run: python -m pytest -q
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Exercise dashboard against native API
+        run: |
+          python -m uvicorn backend.app:app --port 8765 &
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8765/
+          APP_URL=http://127.0.0.1:8765/ npm --prefix frontend test
